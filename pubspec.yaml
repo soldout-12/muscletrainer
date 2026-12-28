@@ -1,0 +1,25 @@
+name: muscletrainer
+description: 增肌助手 · 离线动作与训练
+publish_to: none
+version: 0.3.0+6
+environment:
+  sdk: ^3.9.0
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  provider: ^6.1.5
+  crypto: ^3.0.6
+  sqflite: ^2.4.2
+  sqflite_common_ffi: 2.3.6
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/anatomy/
+
+
