@@ -300,32 +300,225 @@ class _Plot extends CustomPainter {
   }
 }
 
-class Ring extends CustomPainter {
-  final Map<String, int> parts;
-  Ring(this.parts);
+// Keep the angles proportional to the original counts even when the
+// displayed percentages have been rounded.
+class _Slice {
+  final String name;
+  final double sweep;
+  final String percent;
+  late final Color color;
+  late final double mid;
+  late final double font;
+  late final Offset anchor;
+  Offset? outside;
+
+  _Slice(this.name, int count, int total)
+    : sweep = math.pi * 2 * count / total,
+      percent = count * 100 < total
+          ? '<1%'
+          : count < total && count * 200 >= total * 199
+          ? '>99%'
+          : '${(count * 100 / total).round()}%' {
+    final (fg, bg) = regionColors[name]!;
+    color = Color.lerp(fg, bg, .09)!;
+  }
+
+  void place(double angle, double diameter) {
+    mid = angle;
+    final radius = diameter * (sweep < .46 ? .39 : .36);
+    anchor = Offset.fromDirection(angle, radius);
+    final ideal = (diameter * .05).clamp(13.0, 17.0);
+    if (sweep >= math.pi) {
+      font = ideal;
+      return;
+    }
+    // The two lines remain upright. Project their bounding rectangle
+    // onto both radial edge normals, leaving room for the white gap.
+    final room = radius * math.sin(sweep / 2) - 2.1;
+    double limit(double edge) =>
+        room / (1.02 * math.sin(edge).abs() + 1.16 * math.cos(edge).abs());
+    font = math.min(
+      ideal,
+      math.min(limit(mid - sweep / 2), limit(mid + sweep / 2)),
+    );
+  }
+}
+
+class RegionRing extends StatelessWidget {
+  final Map<String, int> counts;
+  const RegionRing(this.counts, {super.key});
   @override
-  bool shouldRepaint(Ring old) => parts != old.parts;
+  Widget build(BuildContext context) {
+    final entries = counts.entries.where((e) => e.value > 0).toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    if (entries.isEmpty) return const SizedBox.shrink();
+    final total = entries.fold<int>(0, (n, e) => n + e.value);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 332),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final size = box.maxWidth;
+            final slices = [
+              for (final e in entries) _Slice(e.key, e.value, total),
+            ];
+            // Keep adjacent narrow slices near twelve o'clock where horizontal
+            // labels have the most space, e.g. two 5% regions on a phone.
+            final tail = slices
+                .where((e) => e.sweep < .46)
+                .fold<double>(0, (n, e) => n + e.sweep);
+            var angle = -math.pi / 2 + tail / 2;
+            for (final item in slices) {
+              item.place(
+                slices.length == 1 ? -math.pi / 2 : angle + item.sweep / 2,
+                size,
+              );
+              angle += item.sweep;
+            }
+            final tiny = slices.where((s) => s.font < 10.5).toList()
+              ..sort((a, b) => a.anchor.dx.compareTo(b.anchor.dx));
+            final head = tiny.isEmpty ? 0.0 : 56.0;
+            final origin = Offset(size / 2, size / 2 + head);
+            final slot = math.min(54.0, size / math.max(1, tiny.length));
+            for (final (i, s) in tiny.indexed) {
+              s.outside = Offset(
+                size / 2 + slot * (i - (tiny.length - 1) / 2),
+                16,
+              );
+            }
+            return SizedBox(
+              width: size,
+              height: size + head,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(painter: _Bands(slices, origin, size)),
+                  ),
+                  Positioned.fromRect(
+                    rect: Rect.fromCenter(
+                      center: origin,
+                      width: size * .37,
+                      height: size * .37,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '${slices.length}',
+                            style: const TextStyle(
+                              fontSize: 29,
+                              height: 1.12,
+                              fontWeight: FontWeight.w800,
+                              color: ink,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            '个部位',
+                            style: TextStyle(fontSize: 13, color: muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  for (final s in slices) _label(s, origin, slot),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _label(_Slice slice, Offset center, double slot) {
+    final small = slice.outside != null;
+    final f = small ? 12.0 : slice.font;
+    final color = small ? regionColors[slice.name]!.$1 : Colors.white;
+    return Positioned.fromRect(
+      rect: Rect.fromCenter(
+        center: slice.outside ?? center + slice.anchor,
+        width: small ? slot - 2 : f * 2.14,
+        height: f * 2.34,
+      ),
+      child: Semantics(
+        label: '${slice.name} ${slice.percent}',
+        excludeSemantics: true,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                slice.name,
+                key: ValueKey('region-${slice.name}'),
+                style: TextStyle(
+                  fontSize: f,
+                  height: 1.1,
+                  fontWeight: FontWeight.w600,
+                  color: color,
+                ),
+              ),
+              Text(
+                slice.percent,
+                key: ValueKey('share-${slice.name}'),
+                style: TextStyle(
+                  fontSize: f,
+                  height: 1.18,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Bands extends CustomPainter {
+  final List<_Slice> slices;
+  final Offset origin;
+  final double diameter;
+  _Bands(this.slices, this.origin, this.diameter);
   @override
-  void paint(Canvas c, Size s) {
-    final center = s.center(Offset.zero), radius = s.shortestSide * .39;
-    final rect = Rect.fromCircle(center: center, radius: radius);
-    final brush = Paint()
-      ..strokeWidth = s.shortestSide * .21
-      ..style = PaintingStyle.stroke;
-    final total = parts.values.fold(0, (a, b) => a + b);
-    double start = -math.pi / 2;
-    for (final e in parts.entries) {
-      final angle = 2 * math.pi * e.value / total;
-      final gap = parts.length == 1 ? 0.0 : math.min(.036, angle * .18);
-      final (fg, bg) = regionColors[e.key]!;
-      c.drawArc(
+  bool shouldRepaint(_Bands old) =>
+      slices != old.slices || origin != old.origin;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = diameter * .353;
+    final rect = Rect.fromCircle(center: origin, radius: radius);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = diameter * .28;
+    for (final slice in slices) {
+      final gap = slices.length == 1
+          ? 0.0
+          : math.min(2.3 / radius, slice.sweep * .15);
+      canvas.drawArc(
         rect,
-        start + gap / 2,
-        angle - gap,
+        slice.mid - (slice.sweep - gap) / 2,
+        slice.sweep - gap,
         false,
-        brush..color = Color.lerp(fg, bg, .23)!,
+        paint..color = slice.color,
       );
-      start += angle;
+      // Only exceptionally thin sectors need a callout, directly above
+      // their arc. No minimum wedge angle or separate legend is used.
+      final point = slice.outside;
+      if (point != null) {
+        final edge = origin + Offset.fromDirection(slice.mid, diameter * .493);
+        final line = Paint()
+          ..color = slice.color
+          ..strokeWidth = 1.3
+          ..strokeCap = StrokeCap.round;
+        final elbow = Offset(edge.dx, origin.dy - diameter / 2 - 3);
+        canvas.drawLine(edge, elbow, line);
+        canvas.drawLine(elbow, point + const Offset(0, 17), line);
+        canvas.drawCircle(edge, 2.2, line);
+      }
     }
   }
 }

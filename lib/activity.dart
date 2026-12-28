@@ -322,9 +322,6 @@ class _ActivityStatsState extends State<ActivityStats> {
         _ => d.volume,
       },
     );
-    final counts = r.regions.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    final hits = counts.fold(0, (n, e) => n + e.value);
     final onlyNotes = r.training.any(
       (d) => d.moves.any((m) => d.logs.every((e) => e.move != m)),
     );
@@ -410,81 +407,13 @@ class _ActivityStatsState extends State<ActivityStats> {
           ],
         ),
         const SizedBox(height: 14),
-        if (hits == 0)
+        if (r.regions.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 18),
             child: Center(child: Text('添加动作后可查看部位分布', style: _hint)),
           )
         else if (body == 0) ...[
-          Row(
-            children: [
-              Expanded(
-                flex: 5,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 190),
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: CustomPaint(
-                        painter: Ring(Map.fromEntries(counts)),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              '${counts.length}',
-                              style: const TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const Text('个部位', style: _hint),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 18),
-              Expanded(
-                flex: 5,
-                child: Column(
-                  children: [
-                    for (final e in counts)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: Row(
-                          children: [
-                            Container(
-                              height: 9,
-                              width: 9,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Color.lerp(
-                                  regionColors[e.key]!.$1,
-                                  regionColors[e.key]!.$2,
-                                  .23,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 7),
-                            Text(e.key, style: const TextStyle(fontSize: 13)),
-                            const Spacer(),
-                            Text(
-                              '${(e.value * 100 / hits).round()}%',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          RegionRing(r.regions),
           const SizedBox(height: 12),
           const Text('同一天同一动作计一次，涉及多个部位时分别计数。', style: _hint),
         ] else ...[
