@@ -1,7 +1,7 @@
 name: muscletrainer
 description: 增肌助手 · 离线动作与训练
 publish_to: none
-version: 0.3.0+6
+version: 0.3.1+7
 environment:
   sdk: ^3.9.0
 dependencies:
