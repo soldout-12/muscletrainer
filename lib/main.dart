@@ -1,3 +1,4 @@
+import 'about.dart';
 import 'activity.dart';
 import 'calendar.dart';
 import 'records.dart';
@@ -168,6 +169,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             const SizedBox(height: 12),
             UpdateCard(controller: _updater),
           ],
+          const SizedBox(height: 12),
+          const AboutEntry(),
           const SizedBox(height: 16),
           Text(
             '我的收藏  ·  ${store.saved.length}',

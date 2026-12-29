@@ -1,6 +1,9 @@
 #include "flutter_window.h"
 
 #include <optional>
+#include <shellapi.h>
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -25,6 +28,33 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+
+  using Value = flutter::EncodableValue;
+  flutter::MethodChannel<Value> about(
+      flutter_controller_->engine()->messenger(),
+      "com.hiroshi.muscletrainer/about",
+      &flutter::StandardMethodCodec::GetInstance());
+  about.SetMethodCallHandler([](const auto& call, auto result) {
+    if (call.method_name() == "version") {
+      result->Success(Value(FLUTTER_VERSION));
+      return;
+    }
+    if (call.method_name() != "open") {
+      result->NotImplemented();
+      return;
+    }
+    const auto* url = call.arguments()
+                          ? std::get_if<std::string>(call.arguments())
+                          : nullptr;
+    if (!url || (*url != "https://techatlas.top/" &&
+                 *url != "https://github.com/soldout-12/muscletrainer")) {
+      result->Error("INVALID_LINK", "Unknown destination");
+      return;
+    }
+    const auto status = ShellExecuteA(nullptr, "open", url->c_str(),
+                                      nullptr, nullptr, SW_SHOWNORMAL);
+    result->Success(Value(reinterpret_cast<INT_PTR>(status) > 32));
+  });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {

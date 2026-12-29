@@ -1,5 +1,9 @@
 # 增肌助手（muscletrainer）
 
+由 [TA](https://techatlas.top/) 设计与开发，创建于 2026 年 12 月 28 日。
+
+© 2026 TA 版权所有。原创内容的使用范围见[版权声明](COPYRIGHT)。第三方组件和素材适用其各自的许可条款。
+
 离线优先的 Flutter 健身辅助应用（包名 `com.hiroshi.muscletrainer`），包含 52 个动作示范动画、训练/饮食每日记录、统计报表，以及 Android 应用内检查更新（GitHub Releases）。
 
 ## 目录结构
