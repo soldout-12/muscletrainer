@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'ai_config.dart';
 import 'ai_client.dart';
 import 'painter.dart';
@@ -96,6 +97,96 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
     _active?.cancel();
     _active = null;
     _loading = _testing = false;
+  }
+
+  void _tip(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _paste({required bool url}) async {
+    FocusScope.of(context).unfocus();
+    if (!url && _endpoint == null) {
+      _tip('请先填写供应商的 HTTPS 地址。');
+      return;
+    }
+    final previousUrl = _url.text;
+    final previousKey = _secret.text;
+    final String text;
+    try {
+      final clip = await Clipboard.getData(Clipboard.kTextPlain);
+      text = clip?.text?.trim() ?? '';
+    } on PlatformException {
+      if (mounted) _tip('无法读取剪贴板，请允许粘贴或手动输入。');
+      return;
+    }
+    if (!mounted ||
+        _saving ||
+        _url.text != previousUrl ||
+        _secret.text != previousKey ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    if (text.isEmpty) {
+      _tip('剪贴板中没有可粘贴的文字。');
+      return;
+    }
+    if (url) {
+      // Never show a misplaced key in the unmasked address field.
+      try {
+        AiEndpoint(text);
+      } on AiError catch (e) {
+        _tip(e.message);
+        return;
+      }
+      if (text == previousUrl) return;
+    } else if (text.contains('://') || RegExp(r'[^\x21-\x7e]').hasMatch(text)) {
+      _tip('请单独复制 API Key，不要包含地址、空格或换行。');
+      return;
+    }
+    final controller = url ? _url : _secret;
+    controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _changed(url: url);
+  }
+
+  // Keep the button outside the editable area so tapping it never opens an IME.
+  Widget _providerField({required bool url}) {
+    final label = url ? 'Base URL' : 'API Key';
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            controller: url ? _url : _secret,
+            keyboardType: url ? TextInputType.url : TextInputType.text,
+            obscureText: !url,
+            autocorrect: false,
+            enableSuggestions: false,
+            enableIMEPersonalizedLearning: false,
+            decoration: _field(
+              label,
+              url
+                  ? 'https://api.openai.com/v1'
+                  : _same
+                  ? '••••••••  已保存'
+                  : '填写供应商密钥',
+            ),
+            onChanged: (_) => _changed(url: url),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Tooltip(
+          message: '粘贴$label',
+          child: TextButton(
+            onPressed: () => _paste(url: url),
+            child: const Text('粘贴'),
+          ),
+        ),
+      ],
+    );
   }
 
   void _changed({bool url = false}) {
@@ -345,17 +436,7 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
                               ),
                             ),
                             const SizedBox(height: 14),
-                            TextField(
-                              controller: _url,
-                              keyboardType: TextInputType.url,
-                              autocorrect: false,
-                              enableSuggestions: false,
-                              decoration: _field(
-                                'Base URL',
-                                'https://api.openai.com/v1',
-                              ),
-                              onChanged: (_) => _changed(url: true),
-                            ),
+                            _providerField(url: true),
                             const SizedBox(height: 7),
                             Text(
                               problem ??
@@ -370,21 +451,10 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
                               ),
                             ),
                             const SizedBox(height: 14),
-                            TextField(
-                              controller: _secret,
-                              obscureText: true,
-                              autocorrect: false,
-                              enableSuggestions: false,
-                              enableIMEPersonalizedLearning: false,
-                              decoration: _field(
-                                'API Key',
-                                _same ? '••••••••  已保存，输入可替换' : '填写供应商密钥',
-                              ),
-                              onChanged: (_) => _changed(),
-                            ),
+                            _providerField(url: false),
                             const SizedBox(height: 6),
                             const Text(
-                              '输入后会自动请求模型列表。更换地址需重新填写密钥。',
+                              '先粘贴地址，再粘贴密钥，即可自动获取模型。更换地址需重新填写密钥。',
                               style: TextStyle(fontSize: 12, color: muted),
                             ),
                             Row(

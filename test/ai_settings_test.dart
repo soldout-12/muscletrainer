@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muscletrainer/ai_client.dart';
 import 'package:muscletrainer/ai_config.dart';
@@ -106,6 +107,80 @@ class _Page {
 }
 
 void main() {
+  testWidgets('360 dp 直接粘贴地址与密钥，不打开键盘，自动拉取模型并保存', (t) async {
+    final messenger = t.binding.defaultBinaryMessenger;
+    var clipboard = '  https://paste.invalid/v1/\n';
+    var reads = 0;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.getData') {
+        reads++;
+        return {'text': clipboard};
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    final p = _Page();
+    await p.open(t, width: 360);
+    expect(reads, 0);
+    expect(find.text('粘贴'), findsNWidgets(2));
+    await t.tap(find.byTooltip('粘贴Base URL'));
+    await t.pumpAndSettle();
+    expect(t.testTextInput.isVisible, isFalse);
+    expect(
+      t.widget<TextField>(_field('Base URL')).controller!.text,
+      'https://paste.invalid/v1/',
+    );
+    clipboard = '  clipboard-fixture\r\n';
+    await t.tap(find.byTooltip('粘贴API Key'));
+    await t.pump(const Duration(seconds: 1));
+    expect(reads, 2);
+    expect(t.testTextInput.isVisible, isFalse);
+    expect(t.widget<TextField>(_field('API Key')).obscureText, isTrue);
+    expect(p.clients.single.request.key, 'clipboard-fixture');
+    expect(p.clients.single.request.endpoint.models.path, '/v1/models');
+    p.clients.single.list.complete(['sample-model']);
+    await t.pumpAndSettle();
+    expect(find.text('sample-model'), findsOneWidget);
+    await _tap(t, '保存配置');
+    expect(p.vault.saved?.key, 'clipboard-fixture');
+    expect(p.vault.saved?.share, isFalse);
+  });
+
+  testWidgets('空剪贴板、拒绝读取和粘错字段不会覆盖原配置或发出请求', (t) async {
+    final messenger = t.binding.defaultBinaryMessenger;
+    String? clipboard;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method != 'Clipboard.getData') return null;
+      if (clipboard == null) throw PlatformException(code: 'denied');
+      return {'text': clipboard};
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    final p = _Page();
+    await p.open(t, current: _existing);
+    for (final value in [null, '  ', 'https://wrong.invalid/', 'two\nlines']) {
+      clipboard = value;
+      await t.tap(find.byTooltip('粘贴API Key'));
+      await t.pumpAndSettle();
+    }
+    clipboard = 'not-a-url-fixture';
+    await t.tap(find.byTooltip('粘贴Base URL'));
+    await t.pumpAndSettle();
+    expect(
+      t.widget<TextField>(_field('Base URL')).controller!.text,
+      _existing.baseUrl,
+    );
+    expect(t.widget<TextField>(_field('API Key')).controller!.text, isEmpty);
+    expect(p.clients, isEmpty);
+    expect(t.testTextInput.isVisible, isFalse);
+    await _tap(t, '保存配置');
+    expect(p.vault.saved?.key, _existing.key);
+    expect(p.vault.saved?.share, isTrue);
+  });
+
   testWidgets('自动获取、单模型选中、替换密钥时忽略迟到的列表和连接结果', (t) async {
     final p = _Page();
     await p.open(t, width: 360);
