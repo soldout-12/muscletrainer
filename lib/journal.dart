@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'ai_chat.dart';
 import 'store.dart';
 import 'nutrition.dart';
 import 'painter.dart';
@@ -25,8 +26,18 @@ class DayPage extends StatelessWidget {
       initialIndex: meal == null ? 1 : 0,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
-            '${date.year} 年 ${date.month} 月 ${date.day} 日   周${"一二三四五六日"[date.weekday - 1]}',
+          actions: [
+            IconButton(
+              tooltip: 'AI 对话',
+              onPressed: () => openAiChat(context, selected: date),
+              icon: const Icon(Icons.auto_awesome_outlined, color: cobalt),
+            ),
+          ],
+          title: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '${date.year} 年 ${date.month} 月 ${date.day} 日   周${"一二三四五六日"[date.weekday - 1]}',
+            ),
           ),
           bottom: const TabBar(
             tabs: [

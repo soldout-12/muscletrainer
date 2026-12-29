@@ -1,4 +1,5 @@
 import 'about.dart';
+import 'ai_chat.dart';
 import 'activity.dart';
 import 'calendar.dart';
 import 'records.dart';
@@ -155,6 +156,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 26),
           ),
           const SizedBox(height: 22),
+          const AiChatEntry(),
+          const SizedBox(height: 12),
           SwitchListTile(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),

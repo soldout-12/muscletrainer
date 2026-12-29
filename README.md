@@ -15,6 +15,14 @@
 - `tool/publish_release.ps1`：发布 GitHub Release 并上传 APK 与 `latest.json`
 - `tool/build_windows.ps1`：构建 Windows 桌面版
 
+## AI 对话（0.4.0）
+
+从“我的 → AI 对话”或每日记录右上角进入。使用右上角设置按钮填写可信供应商的 HTTPS 地址和 API Key，选择自动获取的模型，测试连接后保存。仅支持兼容 Chat Completions 的服务。模型接口不可用时允许手动输入。未配置时，原有离线功能可照常使用。
+
+“发送本地健身数据”默认关闭。开启后，供应商可能收到所选日期、饮食、训练及相关备注，模型不支持工具时会收到精简汇总。退出聊天页、清空或保存配置会结束当前对话。配置经 Android Keystore 或 Windows 当前用户 DPAPI 保护，与健身数据库分开存放。删除 Windows 便携目录不会移除本机配置，请先在 AI 设置中清除。
+
+实现见 `lib/ai_*.dart`，设计与验收要求见[评估与开发提示词](docs/AI对话-评估与开发提示词.md)。使用 `flutter test` 运行本地模拟测试，无需真实 API Key。
+
 ## 应用内更新配置
 
 更新清单地址集中配置在 `lib/update_config.dart`：
