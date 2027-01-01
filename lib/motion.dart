@@ -52,7 +52,8 @@ enum Move {
   goblet('屈膝下蹲', '蹬地起身', 3400),
   kettlebellDead('屈髋下放', '伸髋起身', 3400),
   mountain('左膝前移', '右膝前移', 6200),
-  birdDog('左手右腿伸展', '右手左腿伸展', 6200);
+  birdDog('左手右腿伸展', '右手左腿伸展', 6200),
+  uprightRow('双肘向外上提', '沿身前缓慢下放', 3400);
 
   const Move(this.forward, this.back, this.durationMs);
   final String forward, back;

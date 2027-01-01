@@ -36,6 +36,13 @@ def validate(name,motion):
             for center in poses['weights']:
                 offset=min(np.linalg.norm(center-poses['arm',s][-1]) for s in [-1,1])
                 assert offset <= dict(thrust=6.01,wristCurl=8.01).get(name,1e-5),(name,index,offset)
+            if name=='uprightRow':
+                assert len(poses['weights'])==2
+                for s in (-1,1):
+                    a,e,w=poses['arm',s]
+                    assert w[2]<e[2]<a[2] and s*e[0]>s*w[0]
+                    if index==35:
+                        assert e[2]>a[2]-10 and w[2]-reference['arm',s][-1,2]>40
             if name=='pull':
                 delta=poses['arm',1][-1]-poses['arm',-1][-1]
                 np.testing.assert_allclose(delta,reference['arm',1][-1]-reference['arm',-1][-1])

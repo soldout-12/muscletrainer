@@ -211,7 +211,7 @@ Future<void> overview() async {
   }
 
   label(c, '增肌助手   /   动作图鉴', 28, 18, 34, ink);
-  label(c, 'P2     ·     52 个动作', 922, 27, 23, cobalt);
+  label(c, '共 ${rows.length} 个动作', 922, 27, 23, cobalt);
   for (final (i, ex) in rows.indexed) {
     final x = 16.0 + (i % 4) * 300, y = 88.0 + (i ~/ 4) * 282;
     final data = await rootBundle.load(atlasPath(ex.id, true));

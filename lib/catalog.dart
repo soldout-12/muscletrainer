@@ -56,6 +56,7 @@ String _shortName(Move id) => switch (id) {
   Move.kettlebellDead => '壶铃硬拉',
   Move.mountain => '登山跑',
   Move.birdDog => '鸟狗',
+  Move.uprightRow => '提肘',
 };
 const gear = ['全部', '哑铃', '杠铃', '器械', '绳索', '自重', '弹力带', '壶铃'];
 const equalSides = '弱侧先做，左右使用相同重量、相同次数。';
@@ -150,6 +151,14 @@ class Exercise {
       if (id == Move.rdl) 'rdl',
       if (id == Move.pallof) '帕洛夫抗旋转推',
       if (id == Move.pecDeck) '蝴蝶机夹胸',
+      if (id == Move.uprightRow) ...[
+        '站姿哑铃提肘',
+        '哑铃直立划船',
+        '哑铃站姿划船',
+        '哑铃直立提拉',
+        'ya ling zhi li hua chuan',
+        'dumbbell upright row',
+      ],
       if (tool == '弹力带') pinyin.replaceFirst('tan', 'dan'),
     ].any((s) => norm(s).contains(q));
   }

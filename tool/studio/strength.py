@@ -185,6 +185,20 @@ def lateral(t,other,kind):
         else:dumbbell(w,Y,8.8)
     return v(.54,1.56,.53)
 
+def upright_row(t,other):
+    stance(spread=16)
+    sh=torso(v(0,0,92),Z,Y,'shoulder')
+    for s in SIDES:
+        a=sh[s]
+        # Track the weights just in front of the thighs and rib cage. Solve
+        # outward for the elbows, keeping both segments at their rest lengths.
+        w=v(s*(20+5*t),22+5*t,82+42*t)
+        e=hinge(a,w,s*X+Y*(-.24+.37*t))
+        handle=unit(X+s*t*(.43*Y-.24*Z))
+        arm(a,e,w,s,Y,'shoulder',handle,normal=-Y)
+        dumbbell(w,handle,7.8)
+    return v(.47,1.65,.32)
+
 def standing_press(t,other):
     stance()
     sh=torso(v(0,0,92),unit(Z-.09*Y),Y,'shoulder')
@@ -294,5 +308,5 @@ variants(lateral,'lateral cableLateral')
 variants(face,'facePull straightDown')
 variants(rows,'supportedRow cableRow barRow bandRow')
 variants(hang,'assisted hangRaise')
-moves.update(wristCurl=wrist,standingPress=standing_press)
+moves.update(wristCurl=wrist,standingPress=standing_press,uprightRow=upright_row)
 

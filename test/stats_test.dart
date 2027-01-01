@@ -93,7 +93,7 @@ void main() {
       }
 
       await tap(find.text('统计'));
-      expect(find.text('共 52 个动作 · 1 组'), findsOneWidget);
+      expect(find.text('共 ${Move.values.length} 个动作 · 1 组'), findsOneWidget);
       await tap(find.text('训练容量'));
       expect(find.text('420 kg'), findsOneWidget);
       await tap(find.byKey(const ValueKey('plot-open')));

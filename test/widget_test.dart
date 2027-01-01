@@ -91,7 +91,7 @@ void main() {
     await t.pumpWidget(const SizedBox.shrink());
   });
   test('动作字段、图集文件、类别、别名与替代关系齐全', () {
-    expect(catalog.length, 52);
+    expect(catalog.length, 53);
     expect(catalog.map((e) => e.id).toSet(), Move.values.toSet());
     for (final e in catalog) {
       expect(e.steps.length, greaterThanOrEqualTo(4));
@@ -141,6 +141,22 @@ void main() {
     }
   });
   test('中文、英文、拼音搜索和交集筛选', () {
+    for (final q in [
+      '哑铃站姿提肘',
+      '站姿哑铃提肘',
+      '哑铃提肘',
+      '直立划船',
+      '提肘',
+      'ti zhou',
+      'ylzztz',
+      'upright row',
+    ]) {
+      final filter = Filters()
+        ..region = '肩'
+        ..equipment = '哑铃'
+        ..term = q;
+      expect(filter.apply({}).single.id, Move.uprightRow, reason: q);
+    }
     for (final q in ['卧推', 'wt', 'wo tui', 'bench', 'BENCH PRESS']) {
       expect(
         (Filters()..term = q).apply({}).map((e) => e.id),
