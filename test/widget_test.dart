@@ -45,6 +45,39 @@ class Session extends LibraryStore {
 }
 
 void main() {
+  for (final (id, keyword, label, weight) in [
+    (Move.isoPulldown, '独立臂', '两侧挂片总重（kg）', ''),
+    (Move.benchCrunch, '卷腹凳', '额外重量（kg）', '0'),
+  ]) {
+    testWidgets('$keyword 可搜索、切换演示视角并按器械记录重量', (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(360, 800);
+      final store = Session();
+      await t.pumpWidget(Trainer(store));
+      Future<void> tap(Finder item) async {
+        await t.tap(item);
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 500));
+      }
+
+      await tap(find.text('动作'));
+      await t.enterText(find.byType(TextField), keyword);
+      await t.pump();
+      await tap(find.text(byId(id).name));
+      await tap(find.byTooltip('切换视角'));
+      await tap(find.text('开始记录'));
+      final field = t.widget<TextField>(find.byType(TextField).first);
+      expect(field.decoration!.labelText, label);
+      expect(field.controller!.text, weight);
+      if (weight.isEmpty) await t.enterText(find.byType(TextField).first, '20');
+      await t.enterText(find.byType(TextField).at(1), '12');
+      await t.ensureVisible(find.text('保存记录'));
+      await tap(find.text('保存记录'));
+      expect(store.records(id).single.sets.single.kg, weight.isEmpty ? 20 : 0);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+  }
   testWidgets('加入今日训练、单侧记录、日历和周统计联动', (t) async {
     t.view.devicePixelRatio = 1;
     t.view.physicalSize = const Size(375, 812);
@@ -91,7 +124,7 @@ void main() {
     await t.pumpWidget(const SizedBox.shrink());
   });
   test('动作字段、图集文件、类别、别名与替代关系齐全', () {
-    expect(catalog.length, 53);
+    expect(catalog.length, 55);
     expect(catalog.map((e) => e.id).toSet(), Move.values.toSet());
     for (final e in catalog) {
       expect(e.steps.length, greaterThanOrEqualTo(4));
@@ -141,6 +174,23 @@ void main() {
     }
   });
   test('中文、英文、拼音搜索和交集筛选', () {
+    for (final (id, region, terms) in [
+      (
+        Move.isoPulldown,
+        '背',
+        ['独立臂下拉', '挂片式下拉机', 'ISO-LATERAL FRONT LAT PULLDOWN'],
+      ),
+      (Move.benchCrunch, '腹部', ['卷腹凳', '下斜卷腹', 'Decline Bench Crunch']),
+      (Move.benchCrunch, '核心', ['腹肌板卷腹']),
+    ]) {
+      for (final q in terms) {
+        final filter = Filters()
+          ..region = region
+          ..equipment = '器械'
+          ..term = q;
+        expect(filter.apply({}).single.id, id, reason: q);
+      }
+    }
     for (final q in [
       '哑铃站姿提肘',
       '站姿哑铃提肘',

@@ -8,7 +8,7 @@ import 'package:muscletrainer/ai_data.dart';
 import 'package:muscletrainer/stat_data.dart';
 
 void main() {
-  test('既有动作库补入站姿提肘，旧训练、肩部统计和动作别名查询可用', () async {
+  test('既有动作库补入提肘、独立臂下拉和卷腹凳，保留旧训练并支持统计和别名查询', () async {
     sqfliteFfiInit();
     final factory = databaseFactoryFfi;
     final dir = await Directory.systemTemp.createTemp('muscle_upright_');
@@ -21,25 +21,52 @@ void main() {
     await old.record(Move.bench, [const Effort(12, 8)], 1, date: day);
     await old.close();
     final db = await factory.openDatabase(path);
-    await db.delete('exercises', where: 'id=?', whereArgs: ['uprightRow']);
+    await db.delete(
+      'exercises',
+      where: 'id IN (?,?,?)',
+      whereArgs: ['uprightRow', 'isoPulldown', 'benchCrunch'],
+    );
     await db.close();
     final upgraded = open();
     await upgraded.load();
     expect(upgraded.error, isNull);
     expect(upgraded.records(Move.bench).single.sets.single.count, 8);
     await upgraded.record(Move.uprightRow, [const Effort(5, 12)], 2, date: day);
+    await upgraded.record(
+      Move.isoPulldown,
+      [const Effort(20, 10)],
+      3,
+      date: day,
+    );
+    await upgraded.record(
+      Move.benchCrunch,
+      [const Effort(0, 15)],
+      4,
+      date: day,
+    );
     await upgraded.close();
     final restored = open();
     await restored.load();
     expect(restored.records(Move.uprightRow).single.sets.single.kg, 5);
+    expect(restored.records(Move.isoPulldown).single.sets.single.kg, 20);
+    expect(restored.records(Move.benchCrunch).single.sets.single.count, 15);
+    expect(restored.records(Move.pull), isEmpty);
+    expect(restored.records(Move.crunch), isEmpty);
     final report = Report(restored, Period(Span.week, now), now);
     expect(report.regions['肩'], 1);
+    expect(report.regions['背'], 1);
+    expect(report.regions['腹部'], 1);
+    expect(report.regions['核心'], 1);
     expect(report.frequencies[Move.uprightRow], 1);
-    final history = FitnessData(
-      restored,
-      now: now,
-    ).execute('search_exercise_history', {'name': '哑铃直立划船'});
-    expect(history['历史'].single['动作'], '哑铃站姿提肘');
+    final data = FitnessData(restored, now: now);
+    for (final (alias, name) in [
+      ('哑铃直立划船', '哑铃站姿提肘'),
+      ('独立臂下拉', '独立臂坐姿下拉机'),
+      ('卷腹凳', '卷腹凳卷腹'),
+    ]) {
+      final history = data.execute('search_exercise_history', {'name': alias});
+      expect(history['历史'].single['动作'], name);
+    }
     await restored.close();
     final check = await factory.openDatabase(path);
     expect((await check.query('exercises')).length, catalog.length);

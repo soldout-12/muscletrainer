@@ -178,7 +178,9 @@ class _RecordPageState extends State<RecordPage> {
         .lastOrNull;
     if (last != null) {
       weight.text = number(last.kg);
-    } else if (ex.tool == '自重' || ex.tool == '弹力带') {
+    } else if (ex.tool == '自重' ||
+        ex.tool == '弹力带' ||
+        ex.id == Move.benchCrunch) {
       weight.text = '0';
     }
   }
@@ -352,6 +354,8 @@ class _RecordPageState extends State<RecordPage> {
                         ? '每只重量（kg）'
                         : ex.id == Move.assisted
                         ? '辅助重量（kg）'
+                        : ex.id == Move.isoPulldown
+                        ? '两侧挂片总重（kg）'
                         : '额外重量（kg）',
                     decimal: true,
                   ),

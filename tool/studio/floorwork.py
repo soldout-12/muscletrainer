@@ -233,6 +233,57 @@ def pallof(t,other):
         arm(a,hinge(a,w,X*s-Z),w,s,Y,'none',X)
     return v(1,1.48,.69)
 
+def bench_crunch(t,other):
+    # Decline bench with separate knee and ankle bolsters.
+    p=v(0,0,54)
+    u=rot(-Y,-Z,11)
+    f=rot(Z,-Y,11)
+    bench(p+u*86-f*12,p-u*22-f*12,34)
+    beam(v(0,5,4),v(0,54,4),7,7,frame)
+    beam(v(-27,54,4),v(27,54,4),7,7,frame,Y)
+    beam(v(0,54,4),v(0,54,66),6,6,frame)
+    beam(v(0,58,66),v(0,29,66),6,6,frame)
+    for y,z in [(29,66),(57,66)]:
+        rod(v(-26,y,z),v(26,y,z),2,chrome)
+        for s in SIDES:
+            rod(v(s*3,y,z),v(s*25,y,z),6.6,pad)
+            rod(v(s*25,y,z),v(s*25.7,y,z),5.8,rubber)
+            rod(v(s*25.7,y,z),v(s*26.3,y,z),1.4,steel)
+    for s in SIDES:
+        hip=p+X*s*9
+        knee=hip+v(3*s,28,33)
+        ankle=knee+v(s,25,-35)
+        leg(hip,knee,ankle,s,Z,'none',unit(Y*.8+Z*.6),unit(Z*.8-Y*.6))
+    # Distribute spinal flexion over the trunk. Pelvis stays supported,
+    # chest, shoulders and head move as a single unit above the bend.
+    first=len(parts)
+    shoulders=torso(p,u,f,'core')
+    angle=math.radians(43*t)
+    def curl(points,normals=None):
+        if angle==0:return points
+        z=(points-p)@u
+        depth=(points-p)@f
+        arc=np.clip(z-10,0,27)
+        theta=angle*arc/27
+        co,si=np.cos(theta),np.sin(theta)
+        tail=z-10-arc
+        dz=10+27/angle*si+tail*co-depth*si-z
+        df=27/angle*(1-co)+tail*si+depth*(co-1)
+        if normals is not None:
+            nz,nf=normals@u,normals@f
+            normals+=np.outer(nz*(co-1)-nf*si,u)+np.outer(nz*si+nf*(co-1),f)
+        return points+np.outer(dz,u)+np.outer(df,f)
+    for vertices,_ in parts[first:]:
+        vertices[:,:3]=curl(vertices[:,:3],vertices[:,3:6])
+    chest=rot(u,f,43*t)
+    front=rot(f,-u,43*t)
+    for s in SIDES:
+        a=curl(shoulders[s][None,:])[0]
+        w=a-X*s*31+front*(20+2*s)-chest*(4-3*s)
+        e=hinge(a,w,front+X*s*.5-chest*.48)
+        arm(a,e,w,s,front,'core')
+    return v(1.75,-.50,.85)
+
 def crunch(t,other):
     anchor=tower(v(0,68,0),163)
     p=v(0,-7,51)
@@ -253,3 +304,4 @@ variants(machine_leg,'legCurl extension')
 variants(ground,'pushup plank mountain')
 moves.update(split=split,calf=calf,raiseLeg=floor_raise,dip=back_support,birdDog=bird,sidePlank=side_hold,pallof=pallof,crunch=crunch)
 moves['raise']=moves.pop('raiseLeg')
+moves['benchCrunch']=bench_crunch

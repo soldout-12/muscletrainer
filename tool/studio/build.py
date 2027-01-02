@@ -26,6 +26,7 @@ from floorwork import moves
 poses.update(moves)
 
 views=dict(bench=v(.4,1.6,1.25),pull=v(1.48,-.52,.25),row=v(1.65,-.48,.9),press=v(.06,1.7,.21),legs=v(1.7,.48,.71),bug=v(1.33,.95,1.52))
+views.update(isoPulldown=v(1.48,1.08,.46),benchCrunch=v(1.6,.50,.29))
 def setup(name,alt=False):
     action=poses[name]
     bounds=[]

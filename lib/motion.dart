@@ -53,7 +53,9 @@ enum Move {
   kettlebellDead('屈髋下放', '伸髋起身', 3400),
   mountain('左膝前移', '右膝前移', 6200),
   birdDog('左手右腿伸展', '右手左腿伸展', 6200),
-  uprightRow('双肘向外上提', '沿身前缓慢下放', 3400);
+  uprightRow('双肘向外上提', '沿身前缓慢下放', 3400),
+  isoPulldown('双肘向下拉', '控制拉臂回升', 3600),
+  benchCrunch('呼气卷起肩背', '吸气缓慢躺回', 3600);
 
   const Move(this.forward, this.back, this.durationMs);
   final String forward, back;
@@ -68,6 +70,8 @@ enum Move {
     Move.press,
     Move.legs,
     Move.bug,
+    Move.isoPulldown,
+    Move.benchCrunch,
   }.contains(this);
   String phase(double t) {
     if (alternating) {

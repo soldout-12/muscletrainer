@@ -57,6 +57,8 @@ String _shortName(Move id) => switch (id) {
   Move.mountain => '登山跑',
   Move.birdDog => '鸟狗',
   Move.uprightRow => '提肘',
+  Move.isoPulldown => '分动下拉',
+  Move.benchCrunch => '卷腹凳',
 };
 const gear = ['全部', '哑铃', '杠铃', '器械', '绳索', '自重', '弹力带', '壶铃'];
 const equalSides = '弱侧先做，左右使用相同重量、相同次数。';
@@ -148,6 +150,23 @@ class Exercise {
       words.map((e) => e[0]).join(),
       if (id == Move.row) 'single arm row',
       if (id == Move.pull) 'lat pull down',
+      if (id == Move.isoPulldown) ...[
+        '独立臂下拉',
+        '独立臂前下拉',
+        '独立臂高位下拉',
+        '分动式坐姿下拉机',
+        '挂片式下拉机',
+        '分离式高位下拉',
+        'iso lateral lat pulldown',
+        'plate loaded pulldown',
+      ],
+      if (id == Move.benchCrunch) ...[
+        '下斜卷腹',
+        '仰卧卷腹',
+        '腹肌板卷腹',
+        '下斜板卷腹',
+        'decline crunch',
+      ],
       if (id == Move.rdl) 'rdl',
       if (id == Move.pallof) '帕洛夫抗旋转推',
       if (id == Move.pecDeck) '蝴蝶机夹胸',

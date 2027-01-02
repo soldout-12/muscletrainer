@@ -199,6 +199,42 @@ def upright_row(t,other):
         dumbbell(w,handle,7.8)
     return v(.47,1.65,.32)
 
+def iso_pulldown(t,other):
+    seat(False)
+    seated_legs()
+    sh=torso(v(0,0,55),unit(Z-.10*Y),Y,'back')
+    beam(v(-57,-49,4),v(57,-49,4),7,7,frame,Y)
+    beam(v(0,-49,4),v(0,22,4),7,7,frame)
+    beam(v(0,25,36),v(0,25,66),5,6,steel)
+    rod(v(-27,25,66),v(27,25,66),2,chrome)
+    for s in SIDES:
+        out=X*s
+        rod(v(s*3,25,66),v(s*26,25,66),5.8,pad)
+        base=v(56*s,-49,4)
+        pivot=v(56*s,-49,134)
+        beam(base-Y*28,base+Y*85,7,7,frame)
+        beam(base,pivot,6,7,steel)
+        beam(base+Y*38,base+Z*54,5,6,frame)
+        shade(base+Y*20,17,75)
+        # Each handle and counter-side plate rotate on their own fixed axle.
+        axis=rot(Y,Z,24-46*t)
+        end=pivot+axis*68
+        load=pivot-axis*33
+        beam(load,end,5.5,6,frame)
+        rod(pivot-out*4,pivot+out*4,5,black)
+        rod(pivot+out*4,pivot+out*5,2.6,chrome)
+        rod(load,load+out*23,2.4,chrome)
+        rod(load+out*4,load+out*9,17,rubber)
+        rod(load+out*9,load+out*10,14,rim)
+        rod(load+out*10,load+out*11,5,steel)
+        w=end-out*26
+        rod(end,w-out*9,1.65,chrome)
+        rod(w-out*8,w+out*8,1.93,rubber)
+        a=sh[s]
+        e=hinge(a,w,out*.54-Z-.44*Y)
+        arm(a,e,w,s,Y,'back',X)
+    return v(.12,-1.7,.37)
+
 def standing_press(t,other):
     stance()
     sh=torso(v(0,0,92),unit(Z-.09*Y),Y,'shoulder')
@@ -308,5 +344,6 @@ variants(lateral,'lateral cableLateral')
 variants(face,'facePull straightDown')
 variants(rows,'supportedRow cableRow barRow bandRow')
 variants(hang,'assisted hangRaise')
-moves.update(wristCurl=wrist,standingPress=standing_press,uprightRow=upright_row)
+moves.update(wristCurl=wrist,standingPress=standing_press,uprightRow=upright_row,
+             isoPulldown=iso_pulldown)
 
