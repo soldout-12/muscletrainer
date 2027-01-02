@@ -91,7 +91,22 @@ void main() {
         find.descendant(of: key('date-$date'), matching: find.text('未训练')),
       );
       expect(find.text('从动作库添加'), findsNothing);
+      final restField = 'rest-note-$date';
+      const note = '出差\n晚上到家太晚，改到明天再练';
+      final preview = find.descendant(
+        of: key('date-$date'),
+        matching: find.text(note.replaceAll('\n', ' ')),
+      );
+      await enter(restField, note);
+      await tap(find.byType(BackButton));
+      expect(store.trainingDates, isNot(contains(date)));
+      expect(t.widget<Text>(preview).maxLines, 2);
+      expect(t.widget<Text>(preview).overflow, TextOverflow.ellipsis);
+      await tap(preview);
+      expect(find.text(note), findsOneWidget);
+      await enter(restField, '出差');
       await tap(key('active-day'));
+      expect(key(restField), findsNothing);
       await tap(find.text('从动作库添加'));
       await tap(find.text('胸').first);
       await enter('pick-search', '卧推');
@@ -103,7 +118,9 @@ void main() {
       await enter('note-bench', '4组 × 10次');
       await tap(key('rest-day'));
       expect(find.text('从动作库添加'), findsNothing);
+      expect(find.text('出差'), findsOneWidget);
       await tap(find.byType(BackButton));
+      expect(find.text('出差'), findsOneWidget);
       expect(
         find.descendant(of: key('date-$date'), matching: find.text('未训练')),
         findsOneWidget,
@@ -114,6 +131,7 @@ void main() {
       await tap(key('active-day'));
       expect(find.text('4组 × 10次'), findsOneWidget);
       await tap(find.byType(BackButton));
+      expect(find.text('出差'), findsNothing);
       expect(
         find.descendant(
           of: key('date-$date'),
@@ -132,6 +150,14 @@ void main() {
         find.descendant(of: key('date-$date'), matching: find.text('下拉')),
         findsOneWidget,
       );
+      await tap(
+        find.descendant(of: key('date-$date'), matching: find.text('下拉')),
+      );
+      await tap(key('rest-day'));
+      await enter(restField, '');
+      await tap(find.byType(BackButton));
+      expect(store.day(date).restNote, isEmpty);
+      expect(find.text('出差'), findsNothing);
       expect(store.error, isNull);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox.shrink());

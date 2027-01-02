@@ -243,6 +243,7 @@ class _Cell extends StatelessWidget {
   Widget build(BuildContext context) {
     final id = dayKey(date);
     final log = store.day(id);
+    final restNote = trained ? '' : log.restNote.trim();
     final moves = store.movesOn(id).map(byId).toList();
     final regions = {for (final e in moves) ...e.regions}.toList();
     final cols = regions.length <= 2
@@ -326,29 +327,47 @@ class _Cell extends StatelessWidget {
                   ],
                 ),
               ),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (int r = 0; r < rows; r++)
-                      SizedBox(
-                        height: rows == 3 ? 11 : 16,
-                        child: Row(
-                          children: [
-                            for (final region
-                                in regions.skip(r * cols).take(cols))
-                              Expanded(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(.5),
-                                  child: RegionTag(region, compact: true),
-                                ),
-                              ),
-                          ],
-                        ),
+              if (restNote.isNotEmpty)
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      restNote.replaceAll(RegExp(r'\s+'), ' '),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        height: 1.2,
+                        color: ink,
+                        fontWeight: FontWeight.w600,
                       ),
-                  ],
+                    ),
+                  ),
+                )
+              else
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (int r = 0; r < rows; r++)
+                        SizedBox(
+                          height: rows == 3 ? 11 : 16,
+                          child: Row(
+                            children: [
+                              for (final region
+                                  in regions.skip(r * cols).take(cols))
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(.5),
+                                    child: RegionTag(region, compact: true),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
               SizedBox(
                 height: 20,
                 child: Center(

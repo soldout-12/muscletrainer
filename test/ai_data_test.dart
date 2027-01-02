@@ -92,6 +92,19 @@ void main() {
     expect(snapshot['所选日']['蛋白质'], '120 g，范围内');
   });
 
+  test('仅有休息备注的日期显示未训练，备注原文不发送给 AI', () async {
+    await store.setRestNote(today, '出差晚归');
+    final range = data.execute('get_training_range', {
+      'start_date': today,
+      'end_date': today,
+    });
+    expect(range['训练天数'], 0);
+    expect(range['逐日'][today], {'训练': '未训练'});
+    expect(jsonEncode(data.snapshot()), isNot(contains('出差晚归')));
+    await store.setRestNote(today, '');
+    expect(data.execute('get_day_summary', {'date': today})['训练'], '没有记录');
+  });
+
   test('训练与历史过滤未来、隐藏、休息日，按实际训练日期倒序，备注不进入快照', () async {
     await store.addMoves(today, [Move.bench, Move.row]);
     await store.note(today, Move.bench, '需有人保护');

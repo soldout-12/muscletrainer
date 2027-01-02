@@ -145,11 +145,13 @@ class FitnessData {
     };
   }
 
-  String _status(StatDay d) => d.trained
-      ? '已训练'
-      : _store.day(dayKey(d.date)).trained == false
-      ? '未训练'
-      : '没有记录';
+  String _status(StatDay d) {
+    if (d.trained) return '已训练';
+    final log = _store.day(dayKey(d.date));
+    return log.trained == false || log.restNote.trim().isNotEmpty
+        ? '未训练'
+        : '没有记录';
+  }
 
   static String _note(String text) => text.runes.take(251).length > 250
       ? '${String.fromCharCodes(text.runes.take(250))}…'

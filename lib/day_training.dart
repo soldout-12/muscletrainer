@@ -77,13 +77,52 @@ class DailyTraining extends StatelessWidget {
           },
         ),
         if (!trained) ...[
-          const SizedBox(height: 70),
-          const Icon(Icons.weekend_outlined, color: muted, size: 52),
-          const SizedBox(height: 14),
-          const Center(
-            child: Text(
-              '未训练',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 19),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.edit_note_rounded, color: cobalt),
+                    SizedBox(width: 6),
+                    Text(
+                      '未训练备注',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 17,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  key: ValueKey('rest-note-$id'),
+                  initialValue: log.restNote,
+                  minLines: 3,
+                  maxLines: null,
+                  onChanged: (value) => store.setRestNote(id, value),
+                  decoration: InputDecoration(
+                    hintText: '选填，如休息、加班、出差',
+                    filled: true,
+                    fillColor: wash,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  '自动保存，月历最多显示两行',
+                  style: TextStyle(fontSize: 13, color: muted),
+                ),
+              ],
             ),
           ),
           if (log.notes.isNotEmpty || store.history.any((l) => l.date == id))

@@ -111,10 +111,17 @@ void main() {
     await data.intake(future, 'lunch_p', 0);
     await data.setTraining(now, false);
     await data.setTraining(past, false);
+    await data.setRestNote(past, '出差\n今晚休息');
+    await data.setRestNote(future, '调休');
     await data.close();
     final again = instance();
     await again.load();
     expect(again.error, isNull);
+    expect(again.day(now).restNote, isEmpty);
+    expect(again.day(past).restNote, '出差\n今晚休息');
+    expect(again.day(future).restNote, '调休');
+    expect(again.trainingDates, isEmpty);
+    await again.setRestNote(future, '  \n ');
     expect(again.training(now), isFalse);
     expect(again.records(Move.bench), isEmpty);
     await again.setTraining(now, true);
@@ -136,6 +143,8 @@ void main() {
     final last = instance();
     await last.load();
     expect(last.movesOn(past), {Move.row});
+    expect(last.day(past).restNote, '出差\n今晚休息');
+    expect(last.day(future).restNote, isEmpty);
     expect(last.day(past).notes[Move.row], '修改');
     expect(last.day(future).values, isEmpty);
     await last.close();

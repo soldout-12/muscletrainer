@@ -62,12 +62,14 @@ class LogEntry {
 
 class DayLog {
   bool? trained;
+  String restNote = '';
   final values = <String, int>{};
   final notes = <Move, String>{};
   final hidden = <Move>{};
   DayLog();
   DayLog.decode(Map<String, dynamic> data) {
     trained = data['trained'];
+    restNote = data['restNote'] ?? '';
     values.addAll(Map<String, int>.from(data['values']));
     for (final e in (data['notes'] as Map).entries) {
       notes[Move.values.byName(e.key)] = e.value;
@@ -78,6 +80,7 @@ class DayLog {
   }
   String encode() => jsonEncode({
     'trained': trained,
+    if (restNote.isNotEmpty) 'restNote': restNote,
     'values': values,
     'notes': {for (final e in notes.entries) e.key.name: e.value},
     'hidden': [for (final m in hidden) m.name],
@@ -155,6 +158,8 @@ class LibraryStore extends ChangeNotifier {
       });
   Future<bool> setTraining(String key, bool value) =>
       _saveDay(key, (d) => d.trained = value);
+  Future<bool> setRestNote(String key, String value) =>
+      _saveDay(key, (d) => d.restNote = value.trim().isEmpty ? '' : value);
   Future<bool> addMoves(String key, Iterable<Move> moves) => _saveDay(key, (d) {
     d.trained = true;
     for (final m in moves) {
